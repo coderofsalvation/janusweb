@@ -49,9 +49,6 @@ export default function init(elation,room,opts){
           context.push( embedded ? 'embed' : 'portal')
         }
       }
-      context = window.testhint || context
-      console.log('context = ' + context.join(' '))
-      document.title = context.join(' ')
       return context
     }
 
