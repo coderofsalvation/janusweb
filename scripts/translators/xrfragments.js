@@ -20,7 +20,7 @@ elation.require([], function() {
 
     this.exec = async function(opts){
       await this.initTranslator(opts)
-      return this.translator.exec(arguments,elation)
+      return this.translator.exec(opts,elation)
     }
 
     // translate XR Fragments microformat into JML

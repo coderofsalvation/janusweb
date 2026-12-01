@@ -119,9 +119,10 @@ export default function init(elation,room){
             case "pos":  // legacy fallthrough
             default:     // level2: internal teleports/spawn
                          // https://xrfragment.org/#%F0%9F%93%9C%20level2%3A%20explicit%20hyperlinks   
+                         if( !v && !k ) break;
                          room.referrer = room.urlhash
                          room.urlhash = v || k
-                         if( this.scene.getObjectByName(v) ){ 
+                         if( room.getObjectByDeepName(room.urlhash) ){
                            const oldpos = player.position.clone()
                            room.setPlayerPosition()
                            this.spawnBackLink(oldpos)
@@ -251,7 +252,9 @@ export default function init(elation,room){
   });
 
   const install = function(){
-    if( room.hyperlink ) return room.hyperlink.cleanup()  // already done
+    const modelasset_ready = room?.objects?.scene?.modelasset?.loaded
+    if( !modelasset_ready ) return 
+    if( room.hyperlink ) room.hyperlink.cleanup()  // already done
     room.hyperlink = new elation.janusweb.hyperlink(room) // main room includes nested rooms
     janus.loading = false // force!
   }
