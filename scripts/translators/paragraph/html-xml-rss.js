@@ -28,7 +28,7 @@
             console.error(`paragraph: level1 css selector '${selector}' not matching anything`)
           }
           let data = {
-            items:  paragraphs.map( (p) => p.textContent ),
+            items:  paragraphs.map( (p) => p.innerHTML || p.textContent ),
             paragraph: this
           }
           // dont exceed maxitems
