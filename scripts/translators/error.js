@@ -2,8 +2,8 @@ elation.require([], function() {
   elation.component.add('janusweb.translators.error', function() {
     this.init = function() {
       this.errortypes = {
-        404: {color1: '#ff0000', color2: '#ff3333', text: '404 - Are you lost?'},
-        410: {color1: '#ff0000', color2: '#ff3333', text: '410 - Are you lost?'},
+        404: {color1: '#ff0000', color2: '#ff3333', text: '404 - Not found'},
+        410: {color1: '#ff0000', color2: '#ff3333', text: '410 - Gone'},
         403: {color1: '#0000ff', color2: '#3333ff', text: '403 - Forbidden'},
         500: {color1: '#ff00ff', color2: '#ff33ff', text: '500 - Server error'},
         'unknown': {color1: '#ffff00', color2: '#191900', text: 'Unknown error'},
@@ -38,7 +38,9 @@ elation.require([], function() {
           text: [
             { js_id: 2, pos: "0 1.4 7.5", xdir: "-1 0 0", zdir: "0 0 -1", scale: "6 6 1", col: error.color1, '_content': error.text}
           ],
-          link: []
+          link: [
+            { pos: "-1.9 -0.16 3.07", draw_glow: false, title:"snapshot from archive.org", rotation:"-180 10 -180", round:true, shader_id:"defaultportal", url: "https://web.archive.org/web/"+room.url, title_col:'#FF0000', lighting: false }
+          ],
         };
         resolve(roomdata);
       }));
