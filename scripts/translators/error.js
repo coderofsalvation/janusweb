@@ -38,7 +38,7 @@ elation.require([], function() {
           text: [
             { js_id: 2, pos: "0 1.4 7.5", xdir: "-1 0 0", zdir: "0 0 -1", scale: "6 6 1", col: error.color1, '_content': error.text}
           ],
-          link: [
+          link: elation.engine.assets.corsproxy ? [] : [
             { pos: "-1.9 -0.16 3.07", draw_glow: false, title:"snapshot from archive.org", rotation:"-180 10 -180", round:true, shader_id:"defaultportal", url: "https://web.archive.org/web/"+room.url, title_col:'#FF0000', lighting: false }
           ],
         };
