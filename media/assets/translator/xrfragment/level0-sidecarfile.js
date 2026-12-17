@@ -31,8 +31,8 @@ export default function init(elation,room){
         this.loadWebVTT()       // https://xrfragment.org/#sidecar%20files
         .then( () => this.loadSound() ) // https://xrfragment.org/#sidecar%20files
         .then( () => {
-          this.enabled = this.enabled.subtitle || this.enabled.audio
-          if( this.enabled.subtitle ){
+          const enabled = this.enabled.subtitle || this.enabled.audio
+          if( enabled ){
             this.initStartButton()
             this.initSubtitle()
           }
@@ -88,7 +88,6 @@ export default function init(elation,room){
           scale: '0.5 0.125 0.01',
           col: '0.5 0.5 0.5',
           lighting:false,
-          sync: true,
           billboard: 'y',
           visible: false,
           collision_id: 'cube'
@@ -108,6 +107,7 @@ export default function init(elation,room){
         if( !this.btn ) return
         setTimeout( () => {
           this.btn.pos = player.localToWorld( V(0,1.8,-1) )
+          this.btn.visible = true
         }, 500)
       }
 
@@ -149,8 +149,8 @@ export default function init(elation,room){
         this.subtitle.objects['3d'].depthTest = false 
         this.subtitle.objects['3d'].renderOrder = 100 
         this.subtitle.setHTML = (html) => {
-          this.subtitle.visible = true
           this.subtitle.text = `<div class='subtitle'>${html}</div>`
+          this.subtitle.visible = true
         }
       }
 
@@ -168,12 +168,14 @@ export default function init(elation,room){
             const time = this.sound.audio.context.currentTime - this.sound.timeoffset;
             let item = this.webvtt.items[ this.webvtt.i ]
             if( !item.seen && time > item.start.ts ){
-              this.subtitle.setHTML(`
+              const line = `
                 ${ item.who ? `<b>${item.who}:</b><br/>` : '' }
                 ${item.text.replace(/\n/g,'<br/>')}
-              `)
-              if( janus.hyperlink && item.href && !item.seen ){
-                janus.hyperlink.execute(item.href) 
+              `
+              this.subtitle.setHTML(line)
+              window.speak(line)
+              if( room.hyperlink && item.href && !item.seen ){
+                room.hyperlink.execute(item.href) 
               }
               item.seen = true
             }
@@ -193,7 +195,7 @@ export default function init(elation,room){
         const WEBVTT_HEADER = /^WEBVTT/i;
         const TIME_LINE     = /^([0-9:.]+)\s+-->\s+([0-9:.]+)(?:\s+(.+))?$/;
         const WHO           = /^<v ([^>]+)>/
-        const HREF          = / href:([^ ]+)/
+        const HREF          = /#[\w]+/
         const result        = { type: "WEBVTT", items: [], i: 0 };
         const lines         = text.split(/\r?\n/)
                                   .map( (line) => line.trim() )
@@ -221,15 +223,19 @@ export default function init(elation,room){
             const item = {
               start: {str:timeMatch[1], ts: vttToSeconds(timeMatch[1]) },
               stop:  {str:timeMatch[2], ts: vttToSeconds(timeMatch[2]) },
-              href:  lines[i].match(HREF) ? lines[i].match(HREF)[1] : false,
               who: false,
+              href: false,
               text: ""
             };
             i++;
+            const hrefMatch = lines[i]?.match(HREF)
             const speakerMatch = lines[i]?.match(WHO);
             if (speakerMatch) { 
               item.who = speakerMatch[1]; 
               lines[i] = lines[i].replace(WHO,''); 
+            }
+            if( hrefMatch ){ 
+              item.href = lines[i].match(HREF)[0]
             }
             // Collect all text lines until next empty line
             while (i < lines.length && lines[i].trim() !== "") {
@@ -292,10 +298,10 @@ export default function init(elation,room){
   const install = function(){
     if( room && room.nested ) return
     if( !room.sidecarfile   ) room.sidecarfile = new elation.janusweb.sidecarfile(room);
-    else{
-      room.sidecarfile.positionStartButton() // wait for user being spawned
-      room.sidecarfile.stop()
-    }
+    //else{
+    //  room.sidecarfile.positionStartButton() // wait for user being spawned
+    //  room.sidecarfile.stop()
+    //}
   }
 
   elation.events.add(null, 'room_load_complete', install )
@@ -309,16 +315,6 @@ export default function init(elation,room){
 
   elation.events.add(null, 'room_disable', function(){
     if( room?.sidecarfile?.subtitle ) room.sidecarfile.stop()
-  })
-
-  // some convenience WebVTT cue settings => room function mappings 
-  // href:#fadeAudioOut&spawnhere => room.fadeAudioOut()
-  // href:#myfunc=3               => room.myfunc(3)
-  elation.events.add(null, 'href', function(e){
-    if( janus?.hyperlink ){
-      const {url,hash} = janus.hyperlink.getUrlObject(e.data.href)
-      hash.forEach( (v,k) => { if( room[k] ) room[k](v) })
-    }
   })
 
   install() // go!
