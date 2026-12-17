@@ -2,12 +2,14 @@ let util = {}
 let levels = {}
 
 function getTemplates(){
+  var datapath = elation.config.get('janusweb.datapath', '/media/janusweb');
   return {
     single: (room,title,hrefNoHash) => `
       <title>${title}</title>
       <FireBoxRoom>
           <Assets>
             <assetobject id="scene" src="${hrefNoHash}"/>
+            <assetscript src="${datapath}assets/translator/xrfragment/tts.js"/>
           </Assets>
           <Room gravity="0" pos="0 0.2 0">
             <object pos="0 0 0" id="scene" js_id="scene"/>
@@ -171,7 +173,7 @@ async function initURL(elation){
       room.setPlayerPosition()
     }catch(e){ console.error(e) }
     // init XR Fragment levels
-    levels['level0']  = await import(datapath + 'assets/translator/xrfragment/level0-sidecarfile.js')
+    levels['level0']     = await import(datapath + 'assets/translator/xrfragment/level0-sidecarfile.js')
     levels['level4']  = await import(datapath + 'assets/translator/xrfragment/level4-operators.js')
     levels['level7e'] = await import(datapath + 'assets/translator/xrfragment/level7-engine-prefixes.export.js')
     for( let i in levels ) levels[i].default(elation,room) // init!

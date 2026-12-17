@@ -252,8 +252,8 @@ export default function init(elation,room){
   });
 
   const install = function(){
-    const modelasset_ready = room?.objects?.scene?.modelasset?.loaded
-    if( !modelasset_ready ) return 
+    //const modelasset_ready = room?.objects?.scene?.modelasset?.loaded
+    //if( !modelasset_ready ) return 
     if( room.hyperlink ) room.hyperlink.cleanup()  // already done
     room.hyperlink = new elation.janusweb.hyperlink(room) // main room includes nested rooms
     janus.loading = false // force!

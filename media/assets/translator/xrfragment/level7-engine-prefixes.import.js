@@ -4,6 +4,15 @@
 
 export default function init(elation,room){
 
+  const stripPrefixFromOpts = (opts,prefix) => {
+    let strippedOpts = {}
+    const prefixRegex = new RegExp('^'+prefix) 
+    for( let i in opts ){ 
+      strippedOpts[ i.replace( prefixRegex,'') ] = opts[i]
+    }
+    return strippedOpts
+  }
+
   var xrf_engines = function(){
 
     const {toJanusObjectOrAsset,applyPrefixes,applyCleanup} = xrf_engines
@@ -72,11 +81,7 @@ export default function init(elation,room){
                                        break;
 
         // DECLARATIVE entities
-        case "-janus-tag":             let opts    = {}// rotation: '0 -180 0' }
-                                       for( let i in obj.userData ){ 
-                                         if( !i.match(/^-janus-/) ) continue
-                                         opts[ i.replace(/-janus-/,'') ] = obj.userData[i]
-                                       }
+        case "-janus-tag":             let opts    = stripPrefixFromOpts(obj.userData, '-janus-')
 
                                        opts.name = String(`-janus-${obj.name}_${obj.userData['-janus-tag']}`).replace(/.*janus-/,'-janus-')
                                        opts.js_id = opts.js_id || opts.name
@@ -86,9 +91,8 @@ export default function init(elation,room){
                                        if( obj.userData['-janus-tag'].match(/^asset/) ){
                                          if( opts.src && !opts.src.match(/(^\.|:\/)/) ) opts.src = room.baseurl + opts.src
                                        }
-                                       const jo = toJanusObjectOrAsset(obj,opts)
-
-                                       if( jo.objects && jo.objects['3d']){
+                                       const jo = toJanusObjectOrAsset(obj,opts) /* NOTE: unloaded assets return null */
+                                       if( jo && jo.objects && jo.objects['3d']){
                                          // create room object
                                          jo.objects['3d'].name = opts.js_id
                                          jo.visible = false
@@ -114,7 +118,7 @@ export default function init(elation,room){
                                          cleanup.push(obj)
                                        }
                                        break;
-        //// OBJECTS
+        //// OBJECTS (TODO: collision)
         //case "-janus-collision_id":    const collision_id = obj.userData[key]
         //                               if( collision_id != obj.name ){
         //                                 console.warn(`xrfragment: ${obj.name}.collision_id can be '${obj.name}' only (for now)..skipping '${collision_id}'`)
@@ -146,9 +150,12 @@ export default function init(elation,room){
                                         if( obj.name == 'Scene' || obj?.parent?.name == '' || obj.userData['-janus-source']){ 
                                           room[realKey] = obj.userData[key];
                                         }else{
-                                          toJanusObjectOrAsset(obj)[realKey] = obj.userData[key]
-                                          if( key == '-janus-cull_face' ){ 
-                                            toJanusObjectOrAsset(obj).collidable = false // bugfix!
+                                          const jo = toJanusObjectOrAsset(obj)
+                                          if( jo ){ 
+                                            jo[realKey] = obj.userData[key]
+                                            if( key == '-janus-cull_face' ){ 
+                                              jo.collidable = false // bugfix!
+                                            }
                                           }
                                         }
                                         match = true
@@ -202,17 +209,21 @@ export default function init(elation,room){
   xrf_engines.toJanusObjectOrAsset = function(obj,opts){
     if( room.objects[ obj.name ] ) return room.objects[ obj.name ]
     if( obj.userData.thing       ) return obj.userData.thing
-    opts = opts || {}
+    opts = stripPrefixFromOpts( opts || obj.userData || {}, '-janus-')
     opts.tag = obj.userData['-janus-tag'] || opts.tag || 'object'
     if( opts.tag.match(/^asset/) ){
       const type = opts.tag.replace(/^asset/,'')
+      if( !opts.src ) throw 'asset has no src'
       room.loadNewAsset( type, opts )
-      let jo = room.roomassets[type][ opts.id ]
-      if( jo && obj.userData && !obj.userData.thing ){ 
-        obj.userData.thing = jo 
-        return obj.userData.thing
+      try{
+        let jo = room.roomassets[type][ opts.id ]
+        if( jo && obj.userData && !obj.userData.thing ){ 
+          obj.userData.thing = jo 
+          return obj.userData.thing
+        }
+      }catch(e){ 
+        // asset not loaded yet 
       }
-      throw 'could not create asset'
     }else{
       const create = () => room.createObject( opts.tag,{ js_id: obj.name, ...opts })
       let jo = create()
@@ -232,7 +243,11 @@ export default function init(elation,room){
 
         const process = (field) => map(obj,field, field.replace(/^-(janus|three)-/,'') )
         if( obj.userData['-janus-tag'] ){ // always first janustag first
-          try{ process('-janus-tag') }catch(e){ console.error(e) }
+          try{ process('-janus-tag') }catch(e){ 
+            console.dir(obj.userData)
+            console.error(e) 
+            throw 'stop'
+          }
         }
         for( let field in obj.userData ){
           if( obj.userData[field] ){ 
